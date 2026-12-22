@@ -345,26 +345,45 @@ async function computeLogits(keepExtras = false) {
 }
 
 function renderLogitsTable(data) {
-    elLogitsTableBody.innerHTML = '';
+    elLogitsTableBody.replaceChildren();
     data.forEach(item => {
-        // Robust escaping for the onclick handler string
-        const escapedTokenStr = formatTokenForDisplay(item.token_str, 'data');
-
-        // VISUAL ESCAPE for the table cell
-        let visualTokenStr = formatTokenForDisplay(item.token_str, 'visual');
-
         const row = document.createElement('tr');
-        row.innerHTML = `
-            <td>${item.rank}</td>
-            <td>${item.token_id}</td>
-            <td>${visualTokenStr}</td>
-            <td>${item.logit.toFixed(4)}</td>
-            <td><button id="btn-select-${item.token_id}" class="btn-select-ref" onclick="selectContrast(${item.token_id}, '${escapedTokenStr}', ${item.logit})">Select for Contrast</button></td>
-            <td>
-                <button class="btn-generate-cont" onclick="generateContinuation(${item.token_id}, this)">Generate</button>
-                <div class="gen-result" style="font-size: 0.85em; color: #555; margin-top: 4px; max-width: 300px; white-space: pre-wrap;"></div>
-            </td>
-        `;
+        [
+            item.rank,
+            item.token_id,
+            formatTokenForDisplay(item.token_str, 'visual'),
+            item.logit.toFixed(4)
+        ].forEach(value => {
+            const cell = document.createElement('td');
+            cell.textContent = value;
+            row.appendChild(cell);
+        });
+
+        const selectCell = document.createElement('td');
+        const selectButton = document.createElement('button');
+        selectButton.id = `btn-select-${item.token_id}`;
+        selectButton.className = 'btn-select-ref';
+        selectButton.textContent = 'Select for Contrast';
+        selectButton.addEventListener('click', () => {
+            selectContrast(item.token_id, item.token_str, item.logit);
+        });
+        selectCell.appendChild(selectButton);
+        row.appendChild(selectCell);
+
+        const generateCell = document.createElement('td');
+        const generateButton = document.createElement('button');
+        generateButton.className = 'btn-generate-cont';
+        generateButton.textContent = 'Generate';
+        generateButton.addEventListener('click', () => {
+            generateContinuation(item.token_id, generateButton);
+        });
+        const result = document.createElement('div');
+        result.className = 'gen-result';
+        result.style.cssText = 'font-size: 0.85em; color: #555; margin-top: 4px; max-width: 300px; white-space: pre-wrap;';
+        generateCell.appendChild(generateButton);
+        generateCell.appendChild(result);
+        row.appendChild(generateCell);
+
         elLogitsTableBody.appendChild(row);
     });
 }
